@@ -1848,7 +1848,7 @@ def _live_tags(page: str) -> Callable[["re.Match[str]"], bool]:
 
 
 def _prepare_page(page: str, url: str) -> tuple[str, Optional[str], Optional[dict]]:
-    """base_url is None when the page declares no base."""
+    """Return a usable page-declared web base, if present."""
     base_url = None
     live = _live_tags(page)
     for match in _BASE_TAG_RE.finditer(page):
@@ -1857,7 +1857,11 @@ def _prepare_page(page: str, url: str) -> tuple[str, Optional[str], Optional[dic
         href = _attr(_ATTR_HREF_RE.search(match.group(0)))
         # href="" is a base too, frozen at the document's URL (HTML: the base element).
         if href is not None:
-            base_url = _join(url, href) or url
+            candidate = _join(url, href) or url
+            # Non-web placeholders such as about:/// cannot resolve relative links.
+            # Let the shell use the fetched page URL and update it on SPA navigation.
+            if urlsplit(candidate).scheme in ("http", "https"):
+                base_url = candidate
             break
     refresh = None
 
