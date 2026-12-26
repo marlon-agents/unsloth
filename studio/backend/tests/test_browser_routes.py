@@ -548,6 +548,23 @@ def test_a_page_base_equal_to_its_url_is_still_its_own(monkeypatch):
     assert browser_mod._prepare_page('<base target="_blank">', "https://example.com/a")[1] is None
 
 
+def test_non_web_page_base_falls_back_to_the_final_url(monkeypatch):
+    _fetch(
+        monkeypatch,
+        (
+            None,
+            b'<html><head><base href="about:///"></head><body><a href="/article">Read</a></body></html>',
+            "text/html",
+        ),
+        {"url": "https://example.com/news/final", "charset": "utf-8"},
+    )
+    payload = json.loads(_call(url = "example.com").body)
+    assert payload["base"] == payload["url"] == "https://example.com/news/final"
+    assert payload["ownBase"] is False
+    assert "<base" not in payload["html"]
+    assert 'href="/article"' in payload["html"]
+
+
 def test_raw_text_is_transcoded_from_its_charset(monkeypatch):
     body = "a,café\n".encode("latin-1")
     _fetch(
